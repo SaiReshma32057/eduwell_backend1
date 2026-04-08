@@ -14,6 +14,7 @@ import java.util.Map;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestHeader;
@@ -65,5 +66,17 @@ public class DashboardController {
     @GetMapping("/resources")
     public ResponseEntity<List<ResourceItem>> resources() {
         return ResponseEntity.ok(resourceService.getResources());
+    }
+
+    @GetMapping("/resources/new-features")
+    public ResponseEntity<List<ResourceItem>> newFeatures() {
+        return ResponseEntity.ok(resourceService.getRecentNewFeatures());
+    }
+
+    @PostMapping("/resources/{resourceId}/view")
+    public ResponseEntity<Map<String, String>> trackResourceView(@RequestHeader("x-user-id") Long userId,
+                                                                 @PathVariable Long resourceId) {
+        resourceService.trackResourceUsage(resourceId);
+        return ResponseEntity.ok(Map.of("status", "success", "message", "Resource usage tracked"));
     }
 }

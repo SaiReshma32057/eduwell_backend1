@@ -1,25 +1,37 @@
 package com.eduwell.backendnew.service;
 
 import com.eduwell.backendnew.dto.EnrollRequest;
+import com.eduwell.backendnew.dto.ProgramUpsertRequest;
 import com.eduwell.backendnew.entity.Enrollment;
 import com.eduwell.backendnew.entity.Program;
+import com.eduwell.backendnew.entity.User;
 import com.eduwell.backendnew.repository.EnrollmentRepository;
 import com.eduwell.backendnew.repository.ProgramRepository;
+import com.eduwell.backendnew.repository.UserRepository;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.web.server.ResponseStatusException;
 
 @Service
 public class ProgramService {
 
     private final ProgramRepository programRepository;
     private final EnrollmentRepository enrollmentRepository;
+    private final UserRepository userRepository;
+    private final NotificationService notificationService;
 
-    public ProgramService(ProgramRepository programRepository, EnrollmentRepository enrollmentRepository) {
+    public ProgramService(ProgramRepository programRepository,
+                          EnrollmentRepository enrollmentRepository,
+                          UserRepository userRepository,
+                          NotificationService notificationService) {
         this.programRepository = programRepository;
         this.enrollmentRepository = enrollmentRepository;
+        this.userRepository = userRepository;
+        this.notificationService = notificationService;
     }
 
     public void enroll(Long userId, EnrollRequest request) {
@@ -54,5 +66,46 @@ public class ProgramService {
 
     public List<Program> getPrograms() {
         return programRepository.findAll();
+    }
+
+    public List<Program> getAdminPrograms(Long adminUserId) {
+        validateAdmin(adminUserId);
+        return programRepository.findAll();
+    }
+
+    public Program createProgram(Long adminUserId, ProgramUpsertRequest request) {
+        validateAdmin(adminUserId);
+        Program program = new Program(null, request.getTitle().trim(), request.getCategory().trim(), request.getDurationDays());
+        Program saved = programRepository.save(program);
+        notificationService.notifyAllStudents("Admin added a new session: " + saved.getTitle());
+        return saved;
+    }
+
+    public Program updateProgram(Long adminUserId, Long programId, ProgramUpsertRequest request) {
+        validateAdmin(adminUserId);
+        Program program = programRepository.findById(programId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Session not found"));
+        program.setTitle(request.getTitle().trim());
+        program.setCategory(request.getCategory().trim());
+        program.setDurationDays(request.getDurationDays());
+        Program saved = programRepository.save(program);
+        notificationService.notifyAllStudents("Admin updated session: " + saved.getTitle());
+        return saved;
+    }
+
+    public void deleteProgram(Long adminUserId, Long programId) {
+        validateAdmin(adminUserId);
+        if (!programRepository.existsById(programId)) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Session not found");
+        }
+        programRepository.deleteById(programId);
+    }
+
+    private void validateAdmin(Long userId) {
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "User not found"));
+        if (!"admin".equalsIgnoreCase(user.getRole())) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Only admin users can perform this action");
+        }
     }
 }

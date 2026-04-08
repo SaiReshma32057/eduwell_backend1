@@ -5,15 +5,17 @@ public class LoginResponseData {
     private Long userId;
     private String name;
     private String email;
+    private String role;
     private String token;
 
     public LoginResponseData() {
     }
 
-    public LoginResponseData(Long userId, String name, String email, String token) {
+    public LoginResponseData(Long userId, String name, String email, String role, String token) {
         this.userId = userId;
         this.name = name;
         this.email = email;
+        this.role = role;
         this.token = token;
     }
 
@@ -47,5 +49,13 @@ public class LoginResponseData {
 
     public void setToken(String token) {
         this.token = token;
+    }
+
+    public String getRole() {
+        return role;
+    }
+
+    public void setRole(String role) {
+        this.role = role;
     }
 }
