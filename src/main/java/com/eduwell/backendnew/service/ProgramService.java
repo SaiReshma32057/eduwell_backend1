@@ -23,23 +23,30 @@ public class ProgramService {
     private final EnrollmentRepository enrollmentRepository;
     private final UserRepository userRepository;
     private final NotificationService notificationService;
+    private final SubmissionEmailService submissionEmailService;
 
     public ProgramService(ProgramRepository programRepository,
                           EnrollmentRepository enrollmentRepository,
                           UserRepository userRepository,
-                          NotificationService notificationService) {
+                          NotificationService notificationService,
+                          SubmissionEmailService submissionEmailService) {
         this.programRepository = programRepository;
         this.enrollmentRepository = enrollmentRepository;
         this.userRepository = userRepository;
         this.notificationService = notificationService;
+        this.submissionEmailService = submissionEmailService;
     }
 
     public void enroll(Long userId, EnrollRequest request) {
         Program program = programRepository.findById(request.getProgramId())
                 .orElseThrow(() -> new IllegalArgumentException("Program not found"));
 
-        enrollmentRepository.findByUserIdAndProgramId(userId, program.getId())
-            .orElseGet(() -> enrollmentRepository.save(new Enrollment(null, userId, program.getId(), 10)));
+        boolean alreadyEnrolled = enrollmentRepository.findByUserIdAndProgramId(userId, program.getId()).isPresent();
+
+        if (!alreadyEnrolled) {
+            enrollmentRepository.save(new Enrollment(null, userId, program.getId(), 10));
+            submissionEmailService.sendSubmissionSuccessEmail(userId, "program enrollment");
+        }
     }
 
     public List<Map<String, Object>> getMyPrograms(Long userId) {

@@ -44,6 +44,11 @@ public class AdminController {
         return ResponseEntity.ok(resourceService.getAdminResources(userId));
     }
 
+    @GetMapping("/users")
+    public ResponseEntity<Map<String, Object>> users(@RequestHeader("x-user-id") Long userId) {
+        return ResponseEntity.ok(resourceService.getAdminUsersSummary(userId));
+    }
+
     @PostMapping("/resources")
     public ResponseEntity<ResourceItem> createResource(@RequestHeader("x-user-id") Long userId,
                                                        @Valid @RequestBody ResourceUpsertRequest request) {

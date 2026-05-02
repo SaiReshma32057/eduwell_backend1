@@ -25,8 +25,8 @@ public class AuthController {
 
     @PostMapping("/register")
     public ResponseEntity<ApiResponse> register(@Valid @RequestBody RegisterRequest request) {
-        authService.register(request);
-        return ResponseEntity.status(HttpStatus.CREATED).body(new ApiResponse("success", "User registered successfully", null));
+        LoginResponseData data = authService.register(request);
+        return ResponseEntity.status(HttpStatus.CREATED).body(new ApiResponse("success", "User registered successfully", data));
     }
 
     @PostMapping("/login")

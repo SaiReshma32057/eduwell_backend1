@@ -12,14 +12,18 @@ import org.springframework.stereotype.Service;
 public class JournalService {
 
     private final JournalRepository journalRepository;
+    private final SubmissionEmailService submissionEmailService;
 
-    public JournalService(JournalRepository journalRepository) {
+    public JournalService(JournalRepository journalRepository,
+                          SubmissionEmailService submissionEmailService) {
         this.journalRepository = journalRepository;
+        this.submissionEmailService = submissionEmailService;
     }
 
     public JournalEntryResponse createEntry(Long userId, JournalEntryRequest request) {
         JournalEntry entry = new JournalEntry(null, userId, request.getMood().trim(), request.getFeelings().trim(), request.getThoughts().trim(), LocalDateTime.now());
         JournalEntry saved = journalRepository.save(entry);
+        submissionEmailService.sendSubmissionSuccessEmail(userId, "Reflect Now");
 
         return toResponse(saved);
     }

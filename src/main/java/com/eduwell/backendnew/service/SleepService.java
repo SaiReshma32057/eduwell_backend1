@@ -12,14 +12,18 @@ import org.springframework.stereotype.Service;
 public class SleepService {
 
     private final SleepRepository sleepRepository;
+    private final SubmissionEmailService submissionEmailService;
 
-    public SleepService(SleepRepository sleepRepository) {
+    public SleepService(SleepRepository sleepRepository,
+                        SubmissionEmailService submissionEmailService) {
         this.sleepRepository = sleepRepository;
+        this.submissionEmailService = submissionEmailService;
     }
 
     public SleepEntryResponse createEntry(Long userId, SleepEntryRequest request) {
         SleepEntry entry = new SleepEntry(userId, request.getHoursSlept(), request.getQuality());
         SleepEntry saved = sleepRepository.save(entry);
+        submissionEmailService.sendSubmissionSuccessEmail(userId, "Sleep Tracker");
         return new SleepEntryResponse(saved.getId(), saved.getUserId(), saved.getHoursSlept(), 
                                      saved.getQuality(), saved.getCreatedAt());
     }

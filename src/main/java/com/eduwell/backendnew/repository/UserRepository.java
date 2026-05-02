@@ -15,5 +15,7 @@ public interface UserRepository extends JpaRepository<User, Long> {
 
     long countByRoleIgnoreCase(String role);
 
+    List<User> findAllByOrderByCreatedAtDesc();
+
     List<User> findTop5ByOrderByCreatedAtDesc();
 }

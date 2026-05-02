@@ -11,9 +11,12 @@ import org.springframework.stereotype.Service;
 public class AppointmentService {
 
     private final AppointmentRepository appointmentRepository;
+    private final SubmissionEmailService submissionEmailService;
 
-    public AppointmentService(AppointmentRepository appointmentRepository) {
+    public AppointmentService(AppointmentRepository appointmentRepository,
+                              SubmissionEmailService submissionEmailService) {
         this.appointmentRepository = appointmentRepository;
+        this.submissionEmailService = submissionEmailService;
     }
 
     public List<Appointment> getAppointments(Long userId) {
@@ -22,7 +25,9 @@ public class AppointmentService {
 
     public Appointment createAppointment(Long userId, AppointmentRequest request) {
         Appointment appointment = new Appointment(null, userId, request.getCounselorName().trim(), LocalDate.parse(request.getDate()), request.getType().trim(), "scheduled");
+        Appointment saved = appointmentRepository.save(appointment);
+        submissionEmailService.sendSubmissionSuccessEmail(userId, "appointment booking");
 
-        return appointmentRepository.save(appointment);
+        return saved;
     }
 }

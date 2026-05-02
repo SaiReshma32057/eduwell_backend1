@@ -18,14 +18,19 @@ public class AuthService {
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
     private final JwtService jwtService;
+    private final SubmissionEmailService submissionEmailService;
 
-    public AuthService(UserRepository userRepository, PasswordEncoder passwordEncoder, JwtService jwtService) {
+    public AuthService(UserRepository userRepository,
+                       PasswordEncoder passwordEncoder,
+                       JwtService jwtService,
+                       SubmissionEmailService submissionEmailService) {
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
         this.jwtService = jwtService;
+        this.submissionEmailService = submissionEmailService;
     }
 
-    public void register(RegisterRequest request) {
+    public LoginResponseData register(RegisterRequest request) {
         String email = request.getEmail().trim().toLowerCase();
         String requestedRole = request.getRole() == null ? "student" : request.getRole().trim().toLowerCase();
         String role = "admin".equals(requestedRole) ? "ADMIN" : "STUDENT";
@@ -38,7 +43,11 @@ public class AuthService {
         User user = new User(null, request.getName().trim(), email, passwordEncoder.encode(request.getPassword()), age, role);
         user.setCreatedAt(LocalDateTime.now());
 
-        userRepository.save(user);
+        User savedUser = userRepository.save(user);
+        String token = jwtService.generateToken(savedUser.getId(), savedUser.getEmail(), role);
+        submissionEmailService.sendSignupSuccessEmail(savedUser);
+
+        return new LoginResponseData(savedUser.getId(), savedUser.getName(), savedUser.getEmail(), role, token);
     }
 
     public LoginResponseData login(LoginRequest request) {
@@ -51,6 +60,7 @@ public class AuthService {
 
         String normalizedRole = user.getRole() == null ? "STUDENT" : user.getRole().toUpperCase();
         String token = jwtService.generateToken(user.getId(), user.getEmail(), normalizedRole);
+        submissionEmailService.sendLoginSuccessEmail(user);
 
         return new LoginResponseData(user.getId(), user.getName(), user.getEmail(), normalizedRole, token);
     }

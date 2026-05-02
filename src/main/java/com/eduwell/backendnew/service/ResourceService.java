@@ -206,6 +206,48 @@ public class ResourceService {
         return summary;
     }
 
+    public Map<String, Object> getAdminUsersSummary(Long adminUserId) {
+        validateAdmin(adminUserId);
+
+        long totalUsers = userRepository.count();
+        long totalStudents = userRepository.countByRoleIgnoreCase("STUDENT");
+        long totalAdmins = userRepository.countByRoleIgnoreCase("ADMIN");
+
+        List<Map<String, Object>> users = userRepository.findAllByOrderByCreatedAtDesc().stream()
+                .map(user -> {
+                    Map<String, Object> item = new LinkedHashMap<>();
+                    item.put("id", user.getId());
+                    item.put("name", user.getName());
+                    item.put("email", user.getEmail());
+                    item.put("role", user.getRole());
+                    item.put("age", user.getAge());
+                    item.put("createdAt", user.getCreatedAt());
+                    return item;
+                })
+                .collect(Collectors.toList());
+
+        List<Map<String, Object>> recentUsers = userRepository.findTop5ByOrderByCreatedAtDesc().stream()
+                .map(user -> {
+                    Map<String, Object> item = new LinkedHashMap<>();
+                    item.put("id", user.getId());
+                    item.put("name", user.getName());
+                    item.put("email", user.getEmail());
+                    item.put("role", user.getRole());
+                    item.put("age", user.getAge());
+                    item.put("createdAt", user.getCreatedAt());
+                    return item;
+                })
+                .collect(Collectors.toList());
+
+        Map<String, Object> summary = new LinkedHashMap<>();
+        summary.put("totalUsers", totalUsers);
+        summary.put("totalStudents", totalStudents);
+        summary.put("totalAdmins", totalAdmins);
+        summary.put("users", users);
+        summary.put("recentUsers", recentUsers);
+        return summary;
+    }
+
     private User validateAdmin(Long userId) {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "User not found"));
